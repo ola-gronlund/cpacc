@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f3f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="CPACC">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>CPACC-övning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm iOS-like study companion.
+   IDEA: a stack of soft cards on a grey table, one question at a time.
+   PICTURE: the live question card.
+   COLOUR and TYPE: grey ground, white cards, one blue accent; green/red for verdicts with icons; Inter.
+   LAYOUT: header row, progress, card, feedback card, thumb-reach button pinned at the bottom. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f2f3f7,#0f1115);--card:light-dark(#ffffff,#1a1d23);--soft:light-dark(#f6f7fa,#22262e);
+--ink:light-dark(#15171c,#eef0f4);--ink2:light-dark(#3a3f4b,#c9ced8);--mute:light-dark(#5b6170,#9aa1ae);
+--line:light-dark(#dfe2ea,#2c313a);--acc:light-dark(#2453e0,#7d9bff);--accink:light-dark(#ffffff,#0f1115);
+--tag:light-dark(#e7eeff,#1f2a4a);--tagink:light-dark(#1d4ed8,#a9bcff);
+--ok:light-dark(#1b7f4f,#5fd39a);--okbg:light-dark(#e6f6ee,#14302a);--no:light-dark(#c0392b,#ff8a7e);--nobg:light-dark(#fdeceb,#3a1f1d);
+--sh:light-dark(0 8px 24px rgba(20,23,28,.06),none);--sh1:light-dark(0 1px 2px rgba(20,23,28,.08),none)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.app{max-width:560px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:16px;
+ padding:calc(16px + env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+.view{display:flex;flex-direction:column;gap:16px;flex:1}
+h1,h2{margin:0;letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:clamp(28px,7vw,34px);line-height:1.1;font-weight:700}
+h2{font-size:17px;font-weight:700}
+p{margin:0}
+.lede{color:var(--mute);font-size:15px}
+.card{background:var(--card);border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--sh)}
+.circle{width:44px;height:44px;border-radius:22px;border:0;background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:var(--sh1);cursor:pointer;flex:none}
+.pill{display:flex;align-items:center;gap:7px;height:44px;padding:0 14px;border-radius:22px;background:var(--card);box-shadow:var(--sh1);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+.pill svg{color:var(--acc)}
+.pill.warn{color:var(--no)}.pill.warn svg{color:var(--no)}
+.top{display:flex;align-items:center;gap:10px}
+.top .mid{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center}
+.top .mlabel{font-size:13px;font-weight:600;color:var(--mute)}
+.top .pos{font-size:17px;font-weight:700}
+.prog{display:flex;align-items:center;gap:10px}
+.bar{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px;background:var(--acc);transition:width .35s ease}
+.score{font-size:13px;font-weight:600;color:var(--mute);white-space:nowrap}
+.tag{align-self:flex-start;font-size:13px;font-weight:600;color:var(--tagink);background:var(--tag);padding:6px 12px;border-radius:999px}
+.q{font-size:21px;line-height:1.3;font-weight:700;letter-spacing:-.01em;margin:0 0 16px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:0;margin-bottom:14px}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;align-items:center;gap:12px;min-height:52px;padding:12px 16px;border-radius:16px;background:var(--soft);border:2px solid transparent;font-size:16px;line-height:1.35;color:var(--ink2);cursor:pointer}
+.opt input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--acc)}
+.opt .t{flex:1}
+.opt .ic{flex:none;display:none}
+.opt.sel{border-color:var(--acc);color:var(--ink);font-weight:600}
+.opt.right{background:var(--okbg);border-color:var(--ok);color:var(--ink);font-weight:600}.opt.right input{accent-color:var(--ok)}
+.opt.wrong{background:var(--nobg);border-color:var(--no);color:var(--ink);font-weight:600}.opt.wrong input{accent-color:var(--no)}
+.opt.right .ic.ok,.opt.wrong .ic.no{display:block}
+.opt:has(input:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
+.opt.done{cursor:default}
+.fb{gap:6px;padding:16px 18px}
+.fb strong{font-size:15px}.fb.ok strong{color:var(--ok)}.fb.no strong{color:var(--no)}
+.fb p{font-size:15px;line-height:1.45;color:var(--ink2)}
+.src{font-size:13px;color:var(--mute)}
+.spacer{flex:1}
+.cta{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px}
+.btn{flex:1;height:56px;border-radius:18px;border:0;background:var(--acc);color:var(--accink);font:700 17px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(36,83,224,.22)}
+.btn.sec{background:var(--card);color:var(--ink);box-shadow:var(--sh1)}
+.btn:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+.btn:focus-visible,.circle:focus-visible,.seg button:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{min-height:44px;padding:8px 14px;border-radius:999px;border:2px solid var(--line);background:var(--soft);color:var(--ink2);font:500 15px Inter,system-ui,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{border-color:var(--acc);background:var(--tag);color:var(--tagink);font-weight:700}
+.modes{display:flex;flex-direction:column;gap:10px}
+.mode{display:flex;align-items:center;gap:14px;text-align:left;min-height:64px;padding:12px 16px;border-radius:18px;border:2px solid transparent;background:var(--soft);color:var(--ink);font:inherit;cursor:pointer}
+.mode[aria-pressed=true]{border-color:var(--acc);background:var(--tag)}
+.mode .mi{width:40px;height:40px;border-radius:12px;background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--acc);flex:none}
+.mode b{display:block;font-size:16px}.mode small{display:block;font-size:13px;color:var(--mute);line-height:1.35}
+.dom{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.dom+.dom{padding-top:12px;border-top:1px solid var(--line)}
+.dom span{font-size:15px}.dom b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.dom .bar{grid-column:1/-1;height:6px}
+.big{font-size:clamp(56px,16vw,72px);font-weight:700;line-height:1;letter-spacing:-.03em;color:var(--acc)}
+.rev{gap:8px}.rev p{font-size:15px}.rev .yours{color:var(--no)}.rev .corr{color:var(--ok)}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;list-style:none}
+details summary::after{content:"";margin-left:auto;width:10px;height:10px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg)}
+details[open] summary::after{transform:rotate(-135deg)}
+.link{background:none;border:0;color:var(--acc);font:600 15px Inter,sans-serif;padding:10px 0;cursor:pointer;align-self:flex-start;min-height:44px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<main class="app">
+
+<section id="start" class="view" aria-labelledby="title">
+  <div style="display:flex;flex-direction:column;gap:6px;padding-top:12px">
+    <h1 id="title" tabindex="-1">CPACC-övning</h1>
+    <p class="lede">Frågor på engelska som på provet, förklaringar på svenska. Skrivna utifrån IAAP:s Body of Knowledge 2023, inte hämtade från det riktiga provet.</p>
+  </div>
+  <div class="card">
+    <h2>Läge</h2>
+    <div class="modes" id="modes"></div>
+  </div>
+  <div class="card" id="setup">
+    <h2>Domäner</h2>
+    <div class="seg" id="doms"></div>
+    <h2>Antal frågor</h2>
+    <div class="seg" id="cnts"></div>
+  </div>
+  <div class="card" id="stats"></div>
+  <div class="spacer"></div>
+  <p class="src" id="avail" aria-live="polite" style="text-align:center"></p>
+  <div class="cta"><button class="btn" id="go">Starta</button></div>
+</section>
+
+<section id="quiz" class="view" hidden>
+  <div class="top">
+    <button class="circle" id="quit" aria-label="Avsluta omgången">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="mid"><span class="mlabel" id="qmode"></span><span class="pos" id="pos"></span></div>
+    <div class="pill" id="timer" role="timer" aria-live="off">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>
+      <span id="time">0:00</span>
+    </div>
+  </div>
+  <div class="prog">
+    <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+    <span class="score" id="score"></span>
+  </div>
+  <form id="qform" class="view" style="gap:16px">
+    <div class="card">
+      <span class="tag" id="qtag"></span>
+      <fieldset>
+        <legend class="q" id="qtext" lang="en"></legend>
+        <div class="opts" id="opts"></div>
+      </fieldset>
+    </div>
+    <div id="fb" aria-live="polite"></div>
+    <div class="spacer"></div>
+    <div class="cta"><button class="btn" id="submit" type="submit" disabled>Svara</button></div>
+  </form>
+</section>
+
+<section id="result" class="view" hidden aria-labelledby="rh">
+  <div class="card" style="align-items:flex-start;padding:22px 20px">
+    <h1 id="rh" tabindex="-1" style="font-size:22px">Resultat</h1>
+    <div class="big" id="pct"></div>
+    <p class="lede" id="rsum"></p>
+  </div>
+  <div class="card" id="rdom"></div>
+  <div id="review" class="view" style="gap:12px"></div>
+  <div class="spacer"></div>
+  <div class="cta"><button class="btn sec" id="home">Till start</button><button class="btn" id="again">Öva på felen</button></div>
+</section>
+
+</main>
+<script src="questions.js"></script>
+<script>
+{
+const Q=window.CPACC_QUESTIONS;
+const DS={1:"Domän 1 · Funktionsnedsättningar",2:"Domän 2 · Universell utformning",3:"Domän 3 · Standarder och lagar"};
+const DSHORT={1:"Domän 1 (40 %)",2:"Domän 2 (40 %)",3:"Domän 3 (20 %)"};
+const EXAM_SECS=7200;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=String(s%60).padStart(2,"0");return h?`${h}:${String(m).padStart(2,"0")}:${x}`:`${m}:${x}`};
+let store={};try{store=JSON.parse(localStorage.getItem("cpacc-stats")||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem("cpacc-stats",JSON.stringify(store))}catch(e){}};
+const ICON={
+ practice:'<path d="M4 19V6a2 2 0 0 1 2-2h12v13H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h12"/>',
+ exam:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',
+ missed:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'};
+const MODES=[["practice","Övning","Svar och förklaring direkt efter varje fråga."],["exam","Provsimulering","100 frågor viktade 40/40/20. Facit i slutet, klocka på 2 timmar."],["missed","Repetera felsvar","Frågor du senast svarade fel på."]];
+let cfg={mode:"practice",doms:[1,2,3],n:20};
+let S=null,timerId=null;
+
+function pool(){const ids=Q.map((_,i)=>i).filter(i=>cfg.doms.includes(Q[i][0]));return cfg.mode==="missed"?ids.filter(i=>store[i]&&store[i].last===0):ids}
+function renderStart(){
+  $("#modes").innerHTML=MODES.map(([v,t,d])=>`<button type="button" class="mode" data-mode="${v}" aria-pressed="${v===cfg.mode}"><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[v]}</svg></span><span><b>${t}</b><small>${d}</small></span></button>`).join("");
+  $("#doms").innerHTML=[1,2,3].map(d=>`<button type="button" data-dom="${d}" aria-pressed="${cfg.doms.includes(d)}">${DSHORT[d]}</button>`).join("");
+  $("#cnts").innerHTML=[[10,"10"],[20,"20"],[40,"40"],[0,"Alla"]].map(([v,t])=>`<button type="button" data-cnt="${v}" aria-pressed="${v===cfg.n}">${t}</button>`).join("");
+  const ex=cfg.mode==="exam";$("#setup").hidden=ex;
+  const p=ex?Q.length:pool().length;
+  $("#avail").textContent=ex?`${Q.length} frågor i banken`:(cfg.mode==="missed"&&!p)?"Inga felsvar sparade ännu. Kör en övning först.":`${p} frågor tillgängliga`;
+  $("#go").disabled=!ex&&!p;
+  renderStats();
+}
+function renderStats(){
+  const any=Object.keys(store).length;
+  const rows=[1,2,3].map(d=>{const ids=Q.map((q,i)=>q[0]===d?i:-1).filter(i=>i>=0);const seen=ids.filter(i=>store[i]);const ok=seen.filter(i=>store[i].last===1).length;const pct=seen.length?Math.round(ok/seen.length*100):0;
+    return `<div class="dom"><span>${DSHORT[d]}<br><small class="src">${seen.length} av ${ids.length} besvarade</small></span><b>${seen.length?pct+" %":"–"}</b><div class="bar" aria-hidden="true"><i style="width:${pct}%"></i></div></div>`}).join("");
+  $("#stats").innerHTML=`<details${any?" open":""}><summary>Din träffsäkerhet</summary><div style="display:flex;flex-direction:column;gap:12px;padding-top:8px">${rows}${any?'<button class="link" id="reset" type="button">Nollställ statistik</button>':'<p class="src">Sparas på den här enheten när du börjar öva.</p>'}</div></details>`;
+}
+function pickExam(){let out=[];const want={1:40,2:40,3:20};for(const d of [1,2,3])out=out.concat(shuf(Q.map((q,i)=>q[0]===d?i:-1).filter(i=>i>=0)).slice(0,want[d]));return shuf(out)}
+function show(id){for(const s of ["start","quiz","result"])$("#"+s).hidden=s!==id;window.scrollTo(0,0)}
+function start(){
+  let ids=cfg.mode==="exam"?pickExam():shuf(pool());
+  if(cfg.mode!=="exam"&&cfg.n)ids=ids.slice(0,cfg.n);
+  if(!ids.length)return;
+  S={ids,i:0,ans:[],orders:ids.map(()=>shuf([0,1,2,3])),answered:false,exam:cfg.mode==="exam",t0:Date.now(),mode:MODES.find(m=>m[0]===cfg.mode)[1]};
+  $("#qmode").textContent=S.mode;
+  show("quiz");clearInterval(timerId);timerId=setInterval(tick,1000);tick();showQ();
+}
+function tick(){
+  const el=(Date.now()-S.t0)/1000;
+  if(S.exam){const left=EXAM_SECS-el;$("#time").textContent=fmt(left);$("#timer").classList.toggle("warn",left<600);
+    $("#timer").setAttribute("aria-label",`Tid kvar ${fmt(left)}`);if(left<=0)finish()}
+  else{$("#time").textContent=fmt(el);$("#timer").setAttribute("aria-label",`Tid ${fmt(el)}`)}
+}
+const OK='<svg class="ic ok" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ok)" role="img" aria-label="Rätt svar"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const NO='<svg class="ic no" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" style="color:var(--no)" role="img" aria-label="Ditt svar, fel"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+function showQ(){
+  const id=S.ids[S.i],q=Q[id],ord=S.orders[S.i];S.answered=false;
+  $("#pos").textContent=`Fråga ${S.i+1} av ${S.ids.length}`;
+  const ok=S.ans.filter(a=>a.ok).length;
+  $("#score").textContent=S.exam?"":`${ok}/${S.ans.length} rätt`;
+  $("#prog").style.width=(S.i/S.ids.length*100)+"%";
+  $("#qtag").textContent=`${DS[q[0]]} · ${q[1].split(" ")[0]}`;
+  $("#qtext").textContent=q[2];
+  $("#opts").innerHTML=ord.map(o=>`<label class="opt" data-o="${o}"><input type="radio" name="opt" value="${o}"><span class="t" lang="en">${esc(q[3][o])}</span>${o===0?OK:NO}</label>`).join("");
+  $("#fb").innerHTML="";$("#submit").textContent=S.exam&&S.i+1===S.ids.length?"Lämna in":"Svara";$("#submit").disabled=true;
+  window.scrollTo(0,0);
+}
+function choose(){document.querySelectorAll(".opt").forEach(l=>l.classList.toggle("sel",l.querySelector("input").checked));$("#submit").disabled=false}
+function answer(){
+  const sel=document.querySelector("#opts input:checked");if(!sel)return;
+  const id=S.ids[S.i],q=Q[id],o=+sel.value,ok=o===0;
+  S.ans.push({id,o,ok});S.answered=true;
+  store[id]={last:ok?1:0,n:(store[id]?.n||0)+1};save();
+  if(S.exam){next();return}
+  document.querySelectorAll(".opt").forEach(l=>{const v=+l.dataset.o;l.classList.add("done");l.querySelector("input").disabled=true;
+    if(v===0)l.classList.add("right");else if(v===o)l.classList.add("wrong")});
+  $("#score").textContent=`${S.ans.filter(a=>a.ok).length}/${S.ans.length} rätt`;
+  $("#fb").innerHTML=`<div class="card fb ${ok?"ok":"no"}"><strong>${ok?"Rätt!":"Inte riktigt"}</strong><p>${esc(q[4])}</p><span class="src">Body of Knowledge · ${esc(q[1])}</span></div>`;
+  $("#submit").textContent=S.i+1<S.ids.length?"Nästa fråga":"Visa resultat";$("#submit").disabled=false;$("#submit").focus();
+  $("#fb").scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+}
+function next(){S.i++;if(S.i<S.ids.length)showQ();else finish()}
+function finish(){
+  clearInterval(timerId);show("result");
+  const tot=S.ans.length,ok=S.ans.filter(a=>a.ok).length,pct=tot?Math.round(ok/tot*100):0;
+  $("#pct").textContent=pct+" %";
+  $("#rsum").textContent=`${ok} rätt av ${tot} besvarade${S.ids.length>tot?` (av ${S.ids.length})`:""} · ${fmt((Date.now()-S.t0)/1000)}`;
+  const doms=[1,2,3].map(d=>{const a=S.ans.filter(x=>Q[x.id][0]===d);if(!a.length)return"";const k=a.filter(x=>x.ok).length,p=Math.round(k/a.length*100);
+    return `<div class="dom"><span>${DSHORT[d]}</span><b>${k}/${a.length}</b><div class="bar" aria-hidden="true"><i style="width:${p}%"></i></div></div>`}).join("");
+  $("#rdom").innerHTML=doms;$("#rdom").hidden=!doms;
+  const wrong=S.ans.filter(a=>!a.ok);$("#again").hidden=!wrong.length;
+  $("#review").innerHTML=wrong.length?`<h2 style="padding:8px 4px 0">Att repetera (${wrong.length})</h2>`+wrong.map(a=>{const q=Q[a.id];
+    return `<div class="card rev"><span class="tag">${esc(q[1])}</span><p lang="en" style="font-weight:700">${esc(q[2])}</p><p class="yours">Ditt svar: <span lang="en">${esc(q[3][a.o])}</span></p><p class="corr">Rätt svar: <span lang="en">${esc(q[3][0])}</span></p><p class="src" style="font-size:14px">${esc(q[4])}</p></div>`}).join(""):`<div class="card"><p>Inga fel i den här omgången.</p></div>`;
+  $("#rh").focus();
+}
+function home(){clearInterval(timerId);show("start");renderStart();$("#title").focus()}
+$("#start").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.mode)cfg.mode=b.dataset.mode;
+  else if(b.dataset.dom){const d=+b.dataset.dom;cfg.doms=cfg.doms.includes(d)?cfg.doms.filter(x=>x!==d):[...cfg.doms,d].sort()}
+  else if(b.dataset.cnt!==undefined)cfg.n=+b.dataset.cnt;
+  else if(b.id==="reset"){store={};save()}
+  else if(b.id==="go"){start();return}
+  else return;
+  const sel=b.dataset.mode?`[data-mode="${b.dataset.mode}"]`:b.dataset.dom?`[data-dom="${b.dataset.dom}"]`:b.dataset.cnt!==undefined?`[data-cnt="${b.dataset.cnt}"]`:"#go";
+  renderStart();document.querySelector(sel)?.focus();
+});
+$("#opts").addEventListener("change",choose);
+$("#qform").addEventListener("submit",e=>{e.preventDefault();if(S.answered&&!S.exam)next();else answer()});
+$("#quit").addEventListener("click",()=>{if(S.ans.length)finish();else home()});
+$("#home").addEventListener("click",home);
+$("#again").addEventListener("click",()=>{cfg.mode="missed";cfg.doms=[1,2,3];cfg.n=0;renderStart();start()});
+document.addEventListener("keydown",e=>{
+  if($("#quiz").hidden||S.answered||e.altKey||e.ctrlKey||e.metaKey)return;
+  const k="1234".indexOf(e.key);if(k<0)return;
+  const inp=document.querySelectorAll("#opts input")[k];if(inp){inp.checked=true;inp.focus();choose()}
+});
+renderStart();
+if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
